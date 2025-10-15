@@ -68,12 +68,50 @@ def transformDollar(money):
         return money
     return sub(r'[^\d.]', '', money)
 
+
+
+
+"""
+Ensures each string is quotation safe for SQLite imports or set to "NULL"
+"""
+def strSafe(s):
+    if s == None:
+        return "NULL"
+    else:
+        return  '\"' + s.replace('\"','\"\"') + '\"' ## surround all strings with double quotes
+
+"""
+Transforms the string to an integer or -1 if null
+"""
+def str2IntSafe(num):
+    return int(num) if num != None else -1
+  
+
+
+
+
 """
 Parses a single json file. Currently, there's a loop that iterates over each
 item in the data set. Your job is to extend this functionality to create all
 of the necessary SQL tables for your database.
 """
 def parseJson(json_file):
+    # setting up defaults
+    BASE_PATH = "../dat_files/"
+    fileNames = [
+        "User",
+        "ItemCategory"
+    ]
+    
+    # open all the files we will write to
+    try:
+        files = {name : open(BASE_PATH+name+".dat", 'w+') for name in fileNames}
+    except:
+        print("Error thrown when opening files")
+        sys.exit(1)
+
+
+        
     with open(json_file, 'r') as f:
         items = loads(f.read())['Items'] # creates a Python dictionary of Items for the supplied json file
         for item in items:
@@ -82,7 +120,72 @@ def parseJson(json_file):
             given `json_file' and generate the necessary .dat files to generate
             the SQL tables based on your relation design
             """
-            pass
+            
+            ## Category Table 
+            categoryTableAppend(item["ItemID"], item["Category"], files["ItemCategory"])
+
+            
+            ## User Table
+            categoryTableAppend(item["Bids"], item["Seller"], item["Location"], item["Country"], files["User"])
+            
+            
+            
+          
+          
+
+"""
+Appends to the category table
+"""
+def categoryTableAppend(itemID, categories, f):
+    for c in categories: # Many Categories map to one ItemID
+        ## Debug breakpoints if needed
+        safe_itemID =  str2IntSafe(itemID)
+        safe_category = strSafe(c)
+        s = safe_itemID + columnSeparator + safe_category + '\n'
+        
+        f.write(s)
+
+
+
+"""
+Adds the seller and bidders to the user table
+"""
+def userTable(bids, seller, location, country, f):
+    if seller != None:
+        user2Add(seller["UserID"], seller["Rating"], location, country, f)
+        
+    for bid in bids:
+        bidder = bid["Bidder"]
+        user2Add(bidder["userID"], bidder["Rating"], bidder["Location"], bidder["Country"])
+        
+        
+"""
+Creates the string for a user and ensures it is not aleady in the table
+"""      
+def user2Add(userID, rating, location, country, f):
+    ## Debug Breakpoint if needed
+    safe = [
+        str2IntSafe(userID), 
+        str2IntSafe(rating), 
+        strSafe(location), 
+        strSafe(country)
+    ]
+    s = columnSeparator.join(safe) + '\n'
+    
+    ## Ensure no tuples
+    for line in f:
+        if s in line:
+            return
+    
+    f.write(s)
+
+        
+        
+        
+
+
+    
+    
 
 """
 Loops through each json files provided on the command line and passes each file
