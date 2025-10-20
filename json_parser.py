@@ -84,11 +84,11 @@ def strSafe(s):
 Transforms the string to an integer or -1 if null
 """
 def str2IntSafe(num):
-    return int(num) if num != None else -1
+    return (num) if num != None else "NULL"
   
 
 def money2Safe(money):
-    return transformDollar(money) if money != None else -1
+    return transformDollar(money) if money != None else "NULL"
 
 
 def date2Safe(date):
@@ -120,12 +120,13 @@ of the necessary SQL tables for your database.
 """
 def parseJson(json_file):
     # setting up defaults
-    BASE_PATH = "../dat_files/"
+    BASE_PATH = "./dat_files/"
     fileNames = [
         "User",
         "ItemCategory",
         "Item",
-        "Bid"
+        "Bid",
+        "Auction"
     ]
     
     # open all the files we will write to
@@ -136,6 +137,9 @@ def parseJson(json_file):
         sys.exit(1)
 
 
+    makeTableHeaders(files)
+    
+    
         
     with open(json_file, 'r') as f:
         items = loads(f.read())['Items'] # creates a Python dictionary of Items for the supplied json file
@@ -145,22 +149,108 @@ def parseJson(json_file):
             given `json_file' and generate the necessary .dat files to generate
             the SQL tables based on your relation design
             """
-            
+
+
+            data = normalizeFormat(item)
+                                
+                    
+
             
             ## Category Table 
-            categoryTableAppend(item["ItemID"], item["Category"], files["ItemCategory"])
+            categoryTableAppend(data["ItemID"], data["Category"], files["ItemCategory"])
 
             
             ## User Table
-            userTableAppend(item["Bids"], item["Seller"], item["Location"], item["Country"], files["User"])
+            userTableAppend(data["Bids"], data["Seller"], data["Location"], data["Country"], files["User"])
             
                         
-            ## Bid Table TODO could throw an error here since not all seem to have buy_price
-            itemTableAppend(item["ItemID"], item["Buy_Price"], item["Name"], item["Description"], files["Item"])
+            ## Item Table TODO could throw an error here since not all seem to have buy_price
+            itemTableAppend(data["ItemID"], data["Buy_Price"], data["Name"], data["Description"], files["Item"])
+ 
             
-            
+            ## Bid Table
+            bidTableAppend(data["Bids"], data["ItemID"], files["Bid"])
+          
+            ## Auction Table
+            AuctionTableAppend(data["ItemID"], data["Seller"]["UserID"], data["First_Bid"], data["Currently"], data["Number_of_Bids"], data["Started"], data["Ends"], files["Auction"])
           
           
+
+
+
+
+def makeTableHeaders(files):
+    # Category Table headers
+    category_headers = columnSeparator.join(["ItemID", "Category"])
+    files["ItemCategory"].write(category_headers + "\n")
+
+    # User Table headers
+    user_headers = columnSeparator.join(["Bids", "Seller", "Location", "Country"])
+    files["User"].write(user_headers + "\n")
+
+    # Item Table headers
+    item_headers = columnSeparator.join(["ItemID", "Buy_Price", "Name", "Description"])
+    files["Item"].write(item_headers + "\n")
+
+    # Bid Table headers
+    bid_headers = columnSeparator.join(["ItemID", "UserID", "Amount", "Time"])
+    files["Bid"].write(bid_headers + "\n")
+
+    # Auction Table headers
+    auction_headers = columnSeparator.join(["ItemID", "SellerID", "First_Bid", "Currently", "Number_of_Bids", "Started", "Ends"])
+    files["Auction"].write(auction_headers + "\n")
+
+
+
+def normalizeFormat(item):
+    # Top-level fields
+    item_keys = [
+        "ItemID", "Name", "Category", "Currently", "Buy_Price", "First_Bid",
+        "Number_of_Bids", "Bids", "Location", "Country", "Started", "Ends",
+        "Seller", "Description"
+    ]
+    clean_item = {k: item.get(k) for k in item_keys}
+
+    # Seller
+    seller = item.get("Seller")
+    if seller is None:
+        clean_item["Seller"] = None
+    else:
+        clean_item["Seller"] = {
+            "UserID": seller.get("UserID"),
+            "Rating": seller.get("Rating"),
+        }
+
+    # Bids
+    bids = item.get("Bids")
+    if bids is None:
+        clean_item["Bids"] = None
+    else:
+        clean_bids = []
+        for bid in bids:
+            bidder = (bid or {}).get("Bidder") or {}
+            clean_bids.append({
+                "Bidder": {
+                    "UserID": bidder.get("UserID"),
+                    "Rating": bidder.get("Rating"),
+                    "Location": bidder.get("Location"),
+                    "Country": bidder.get("Country"),
+                },
+                "Time": (bid or {}).get("Time"),
+                "Amount": (bid or {}).get("Amount"),
+            })
+        clean_item["Bids"] = clean_bids
+
+
+    return clean_item
+
+                    
+            
+        
+
+    
+
+
 
 """
 Appends to the category table
@@ -183,12 +273,14 @@ def userTableAppend(bids, seller, location, country, f):
     if seller != None:
         user2Add(seller["UserID"], seller["Rating"], location, country, f)
         
+    if bids == None: return
+    
     for bid in bids:
         if bid == None: continue ## skip empty bids
         bidder = bid["Bidder"]
         
         if bidder == None: continue ## skip any empty bidders
-        user2Add(bidder["userID"], bidder["Rating"], bidder["Location"], bidder["Country"])
+        user2Add(bidder["UserID"], bidder["Rating"], bidder["Location"], bidder["Country"], f)
         
         
 """
@@ -226,17 +318,21 @@ def itemTableAppend(itemID, buy_price, name, description, f):
     f.write(s)
         
     
-def bidTableAppend(itemID, userID, amount, time, f):
-    ## Debug Breakpoint if needed
-    safe = [
-        str2IntSafe(itemID),
-        str2IntSafe(userID),
-        money2Safe(amount),
-        date2Safe(time)
-    ]
-    s = columnSeparator.join(safe) + '\n'
+def bidTableAppend(bids, itemID, f):
+    if bids == None: return
     
-    f.write(s)
+    for bid in bids:
+        if bid == None: continue ## skip empty bids
+     ## Debug Breakpoint if needed
+        safe = [
+            str2IntSafe(itemID),
+            str2IntSafe(bid["Bidder"]["UserID"]),
+            money2Safe(bid["Amount"]),
+            date2Safe(bid["Time"])
+        ]
+        s = columnSeparator.join(safe) + '\n'
+        
+        f.write(s)
 
 
 
@@ -256,6 +352,7 @@ def AuctionTableAppend(itemID, sellerID, first_bid, currently, number_of_bids, s
     
     f.write(s)
 
+        
         
 
 
