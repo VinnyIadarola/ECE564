@@ -114,7 +114,7 @@ def parseJson(json_file):
     
     # open all the files we will write to
     try:
-        files = {name : open(BASE_PATH+name+".dat", 'w+') for name in fileNames}
+        files = {name : open(BASE_PATH+name+".dat", 'a+') for name in fileNames}
     except:
         print("Error thrown when opening files")
         sys.exit(1)
