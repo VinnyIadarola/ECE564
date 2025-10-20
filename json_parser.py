@@ -71,45 +71,28 @@ def transformDollar(money):
 
 
 
-"""
-Ensures each string is quotation safe for SQLite imports or set to "NULL"
-"""
-def strSafe(s):
-    if s == None:
+
+
+def transform_value(key, value):
+        
+    string_keys = ["Name", "Location", "Country", "Description", "UserID"]
+    date_keys = ["Started", "Ends", "Time"]
+    money_keys = ["Buy_Price", "First_Bid", "Amount", "Currently"]
+    
+    if value is None:
         return "NULL"
-    else:
-        return  '\"' + s.replace('\"','\"\"') + '\"' ## surround all strings with double quotes
-
-"""
-Transforms the string to an integer or -1 if null
-"""
-def str2IntSafe(num):
-    return (num) if num != None else "NULL"
-  
-
-def money2Safe(money):
-    return transformDollar(money) if money != None else "NULL"
-
-
-def date2Safe(date):
-    return transformDttm(date) if date != None else "NULL"
+    if value is list:
+        map(transform_value, value)
+    if key in string_keys:
+        return '\"' + value.replace('\"','\"\"') + '\"'
+    if key in money_keys:
+        return transformDollar(value)
+    if key in date_keys:
+        return '\"' + transformDttm(value).replace('\"','\"\"') + "\""
+    return value
 
 
 
-"""
-Transforms the current value based on 
-    "The current highest bid. This amount is always equal to the
-    amount of the highest bid, or First_Bid if there are no bids.",
-"""
-# def currently2Safe(curr, no_bids, first_bid):
-#     if (first_bid == None) and (no_bids != None) or (no_bids != 0):
-#         return -1
-#     elif (no_bids != None) or (no_bids != 0):
-#         return money2Safe(first_bid)
-#     elif curr != None:
-#         return money2Safe(curr)
-#     else: 
-#       return -1
 
 
 
@@ -154,7 +137,6 @@ def parseJson(json_file):
             data = normalizeFormat(item)
                                 
                     
-
             
             ## Category Table 
             categoryTableAppend(data["ItemID"], data["Category"], files["ItemCategory"])
@@ -185,7 +167,7 @@ def makeTableHeaders(files):
     files["ItemCategory"].write(category_headers + "\n")
 
     # User Table headers
-    user_headers = columnSeparator.join(["Bids", "Seller", "Location", "Country"])
+    user_headers = columnSeparator.join(["UserID", "Rating", "Location", "Country"])
     files["User"].write(user_headers + "\n")
 
     # Item Table headers
@@ -209,35 +191,43 @@ def normalizeFormat(item):
         "Number_of_Bids", "Bids", "Location", "Country", "Started", "Ends",
         "Seller", "Description"
     ]
-    clean_item = {k: item.get(k) for k in item_keys}
 
-    # Seller
+    clean_item = {key: transform_value(key, item.get(key)) for key in item_keys}
+
+
+
+
+    ###################### Seller ###############################
     seller = item.get("Seller")
     if seller is None:
         clean_item["Seller"] = None
     else:
         clean_item["Seller"] = {
-            "UserID": seller.get("UserID"),
-            "Rating": seller.get("Rating"),
+            "UserID": transform_value("UserID", seller.get("UserID")),
+            "Rating": transform_value("Rating", seller.get("Rating"))
         }
+        
+    
 
-    # Bids
+    ###################### Bids ###############################
     bids = item.get("Bids")
     if bids is None:
         clean_item["Bids"] = None
     else:
         clean_bids = []
         for bid in bids:
-            bidder = (bid or {}).get("Bidder") or {}
+            # fancy solution to deal with nulls the or {} will prevent .get from throwing
+            true_bid = (bid or {}).get("Bid") or {}
+            bidder = (true_bid or {}).get("Bidder") or {}
             clean_bids.append({
                 "Bidder": {
-                    "UserID": bidder.get("UserID"),
-                    "Rating": bidder.get("Rating"),
-                    "Location": bidder.get("Location"),
-                    "Country": bidder.get("Country"),
+                    "UserID": transform_value("UserID", bidder.get("UserID")),
+                    "Rating": transform_value("Rating", bidder.get("Rating")),
+                    "Location": transform_value("Location", bidder.get("Location")),
+                    "Country": transform_value("Country", bidder.get("Country")),
                 },
-                "Time": (bid or {}).get("Time"),
-                "Amount": (bid or {}).get("Amount"),
+                "Time": transform_value("Time", (true_bid or {}).get("Time")),
+                "Amount": transform_value("Amount", (true_bid or {}).get("Amount")),
             })
         clean_item["Bids"] = clean_bids
 
@@ -256,13 +246,8 @@ def normalizeFormat(item):
 Appends to the category table
 """
 def categoryTableAppend(itemID, categories, f):
-    for c in categories: # Many Categories map to one ItemID
-        ## Debug breakpoints if needed
-        safe_itemID =  str2IntSafe(itemID)
-        safe_category = strSafe(c)
-        
-        s = safe_itemID + columnSeparator + safe_category + '\n'
-        
+    for category in categories: # Many Categories map to one ItemID
+        s = itemID + columnSeparator + category + '\n'
         f.write(s)
 
 
@@ -272,7 +257,6 @@ Adds the seller and bidders to the user table
 def userTableAppend(bids, seller, location, country, f):
     if seller != None:
         user2Add(seller["UserID"], seller["Rating"], location, country, f)
-        
     if bids == None: return
     
     for bid in bids:
@@ -288,13 +272,12 @@ Creates the string for a user and ensures it is not aleady in the table
 """      
 def user2Add(userID, rating, location, country, f):
     ## Debug Breakpoint if needed
-    safe = [
-        str2IntSafe(userID), 
-        str2IntSafe(rating), 
-        strSafe(location), 
-        strSafe(country)
-    ]
-    s = columnSeparator.join(safe) + '\n'
+    s = columnSeparator.join([
+        userID, 
+        rating, 
+        location, 
+        country
+    ]) + '\n'
     
     ## Ensure no duplicate tuples
     for line in f:
@@ -307,13 +290,12 @@ def user2Add(userID, rating, location, country, f):
         
 def itemTableAppend(itemID, buy_price, name, description, f):
     ## Debug Breakpoint if needed
-    safe = [
-        str2IntSafe(itemID),
-        money2Safe(buy_price),
-        strSafe(name),
-        strSafe(description)
-    ]
-    s = columnSeparator.join(safe) + '\n'
+    s = columnSeparator.join([
+        itemID,
+        buy_price,
+        name,
+        description
+    ]) + '\n'
     
     f.write(s)
         
@@ -323,32 +305,29 @@ def bidTableAppend(bids, itemID, f):
     
     for bid in bids:
         if bid == None: continue ## skip empty bids
-     ## Debug Breakpoint if needed
-        safe = [
-            str2IntSafe(itemID),
-            str2IntSafe(bid["Bidder"]["UserID"]),
-            money2Safe(bid["Amount"]),
-            date2Safe(bid["Time"])
-        ]
-        s = columnSeparator.join(safe) + '\n'
-        
+        s = columnSeparator.join([
+            itemID,
+            bid["Bidder"]["UserID"],
+            bid["Amount"],
+            bid["Time"]
+        ]) + '\n'
+
+    
         f.write(s)
 
 
 
     
 def AuctionTableAppend(itemID, sellerID, first_bid, currently, number_of_bids, started, ends, f):
-    ## Debug Breakpoint if needed
-    safe = [
-        str2IntSafe(itemID),
-        str2IntSafe(sellerID),
-        money2Safe(first_bid),
-        money2Safe(currently),
-        str2IntSafe(number_of_bids),
-        date2Safe(started),
-        date2Safe(ends)
-    ]
-    s = columnSeparator.join(safe) + '\n'
+    s = columnSeparator.join([
+        itemID,
+        sellerID,
+        first_bid,
+        currently,
+        number_of_bids,
+        started,
+        ends
+    ]) + '\n'
     
     f.write(s)
 
