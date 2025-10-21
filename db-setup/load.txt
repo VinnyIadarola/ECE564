@@ -14,9 +14,8 @@ UPDATE User          SET Rating = NULLIF(Rating, 'NULL'),
                          Country = NULLIF(Country, 'NULL');
 
 UPDATE Item           SET Buy_Price = NULLIF(Buy_Price, 'NULL'),
-                         Description = NULLIF(Description, 'NULL');
-
-UPDATE Auction        SET Currently = NULLIF(Currently, 'NULL'),
+                         Description = NULLIF(Description, 'NULL'),
+                         Currently = NULLIF(Currently, 'NULL'),
                          First_Bid = NULLIF(First_Bid, 'NULL'),
                          Number_of_Bids = NULLIF(Number_of_Bids, 'NULL'),
                          Started = NULLIF(Started, 'NULL'),

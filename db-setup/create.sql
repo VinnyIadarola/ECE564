@@ -1,15 +1,8 @@
 DROP TABLE IF EXISTS Bid;
 DROP TABLE IF EXISTS ItemCategory;
-DROP TABLE IF EXISTS Auction;
 DROP TABLE IF EXISTS Item;
 DROP TABLE IF EXISTS User;
 
-
-DROP TABLE IF EXISTS Bids;
-DROP TABLE IF EXISTS ItemCategorys;
-DROP TABLE IF EXISTS Auctions;
-DROP TABLE IF EXISTS Items;
-DROP TABLE IF EXISTS Users;
 
 -- Users
 CREATE TABLE User (
@@ -19,27 +12,19 @@ CREATE TABLE User (
     Country  VARCHAR(255) NULL
 );
 
--- Items    
 CREATE TABLE Item (
     ItemID      INT PRIMARY KEY,
     Buy_Price   DECIMAL(10,2) NULL,
     Name        VARCHAR(255) NOT NULL,
-    Description TEXT
-);
+    Description TEXT,
 
-
-
--- Auction
-CREATE TABLE Auction (
-    ItemID          INT PRIMARY KEY,
     SellerID        VARCHAR(255) NOT NULL,
     First_Bid       DECIMAL(10,2) NOT NULL,
     Currently       DECIMAL(10,2) NOT NULL,
-    Number_of_Bids  INT NOT NULL DEFAULT 0, -- could be derived; keep for convenience
+    Number_of_Bids  INT NOT NULL, -- DEFAULT 0, -- could be derived; keep for convenience
     Started         DATETIME NOT NULL,
     Ends            DATETIME NOT NULL,
-    FOREIGN KEY (ItemID)  REFERENCES Item(ItemID),
-    FOREIGN KEY (SellerID) REFERENCES Users(UserID)
+    FOREIGN KEY (SellerID) REFERENCES User(UserID)
 );
 
 -- Bids (many per item)
@@ -57,6 +42,6 @@ CREATE TABLE Bid (
 CREATE TABLE ItemCategory (
     ItemID   INT NOT NULL,
     Category VARCHAR(255) NOT NULL,
-    FOREIGN KEY (ItemID) REFERENCES Item(ItemID)
+    FOREIGN KEY (ItemID) REFERENCES Item(ItemID),
     PRIMARY KEY (ItemID, Category)
 );

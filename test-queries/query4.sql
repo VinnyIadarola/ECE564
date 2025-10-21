@@ -1,6 +1,6 @@
 SELECT ItemID
-FROM Auction
+FROM Item
 WHERE Currently = (
     SELECT MAX(Currently)
-    FROM Auction
+    FROM Item
 )

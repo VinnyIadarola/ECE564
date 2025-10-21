@@ -6,7 +6,7 @@ TBL_CREATE="create.sql"
 TBL_LOAD="load.txt"
 PARSER="runParser.sh"
 TEST_DIR="./test-queries"
-OUTPUT_DIR="./test-queries/"
+OUTPUT_DIR="./test-queries"
 
 set -e #stop on error
 shopt -s nullglob # prevents loop error if empty ?

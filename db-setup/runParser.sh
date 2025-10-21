@@ -7,6 +7,6 @@ echo "Removing old dat files"
 rm -f *.dat
 
 echo "Starting parser..."
-python ./json_parser.py ./ebay_data/items-*.json
+python ./json_parser.py ../ebay_data/items-*.json
 
 echo "Parser finished."

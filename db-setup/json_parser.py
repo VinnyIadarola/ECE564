@@ -1,26 +1,10 @@
 """
-FILE: skeleton_parser.py
+FILE: json_parser.py
 ------------------
-Author: Firas Abuzaid (fabuzaid@stanford.edu)
-Author: Perth Charernwattanagul (puch@stanford.edu)
-Modified: 10/20/2025
-
-Skeleton parser for CS564 programming project 1. Has useful imports and
-functions for parsing, including:
-
-1) Directory handling -- the parser takes a list of eBay json files
-and opens each file inside of a loop. You just need to fill in the rest.
-2) Dollar value conversions -- the json files store dollar value amounts in
-a string like $3,453.23 -- we provide a function to convert it to a string
-like XXXXX.xx.
-3) Date/time conversions -- the json files store dates/ times in the form
-Mon-DD-YY HH:MM:SS -- we wrote a function (transformDttm) that converts to the
-for YYYY-MM-DD HH:MM:SS, which will sort chronologically in SQL.
-
-Your job is to implement the parseJson function, which is invoked on each file by
-the main function. We create the initial Python dictionary object of items for
-you; the rest is up to you!
-Happy parsing!
+This module parses eBay-style JSON files and extracts structured data for database import.
+It normalizes and transforms fields (dates, dollar amounts, strings), and writes out .dat files
+for Users, Items, Bids, and Item Categories. It also deduplicates entries in output files.
+Main functions include parsing JSON, transforming values, and appending normalized data to files.
 """
 
 import sys
@@ -39,6 +23,8 @@ Returns true if a file ends in .json
 def isJson(f):
     return len(f) > 5 and f[-5:] == '.json'
 
+
+
 """
 Converts month to a number, e.g. 'Dec' to '12'
 """
@@ -47,6 +33,8 @@ def transformMonth(mon):
         return MONTHS[mon]
     else:
         return mon
+
+
 
 """
 Transforms a timestamp from Mon-DD-YY HH:MM:SS to YYYY-MM-DD HH:MM:SS
@@ -58,6 +46,8 @@ def transformDttm(dttm):
     date += transformMonth(dt[0]) + '-' + dt[1]
     return date + ' ' + dttm[1]
 
+
+
 """
 Transform a dollar value amount from a string like $3,453.23 to XXXXX.xx
 """
@@ -66,9 +56,11 @@ def transformDollar(money):
         return money
     return sub(r'[^\d.]', '', money)
 
-# Track users we’ve already written
-_seen_users = set()
 
+
+"""
+Transforms the value depending on what type the data is
+"""
 def transform_value(key, value):
     string_keys = ["Name", "Location", "Country", "Description", "UserID"]
     date_keys = ["Started", "Ends", "Time"]
@@ -86,79 +78,11 @@ def transform_value(key, value):
         return '"' + transformDttm(value).replace('"', '""') + '"'
     return str(value)
 
+
 """
-Parses a single json file. Currently, there's a loop that iterates over each
-item in the data set. Your job is to extend this functionality to create all
-of the necessary SQL tables for your database.
+Goes through the JSON items and ensures each item has the all key instantiated then ensures the values are properly formatted by calling 
+transform_value
 """
-def parseJson(json_file):
-    fileNames = [
-        "User",
-        "ItemCategory",
-        "Item",
-        "Bid",
-        "Auction"
-    ]
-    
-    try:
-        files = {name : open(name+".dat", 'a+', encoding='utf-8') for name in fileNames}
-    except:
-        print("Error thrown when opening files")
-        sys.exit(1)
-
-    # makeTableHeaders(files)
-    
-    with open(json_file, 'r', encoding='utf-8') as f:
-        items = loads(f.read())['Items']
-        for item in items:
-            data = normalizeFormat(item)
-
-            # Category Table
-            categoryTableAppend(data["ItemID"], data["Category"], files["ItemCategory"])
-
-            # User Table
-            userTableAppend(data["Bids"], data["Seller"], data["Location"], data["Country"], files["User"])
-
-            # Item Table
-            itemTableAppend(data["ItemID"], data["Buy_Price"], data["Name"], data["Description"], files["Item"])
-
-            # Bid Table
-            bidTableAppend(data["Bids"], data["ItemID"], files["Bid"])
-
-            # Auction Table
-            AuctionTableAppend(
-                data["ItemID"],
-                data["Seller"]["UserID"] if data["Seller"] else "NULL",
-                data["First_Bid"], data["Currently"], data["Number_of_Bids"],
-                data["Started"], data["Ends"],
-                files["Auction"]
-            )
-
-    for h in files.values():
-        h.close()
-
-    # then:
-    dedupeDatFiles(["User","ItemCategory","Item","Bid","Auction"])
-
-
-def makeTableHeaders(files):
-    def write_if_empty(f, header_line):
-        f.flush()
-        cur = f.tell()
-        f.seek(0)
-        is_empty = (f.read(1) == '')
-        f.seek(cur)
-        if is_empty:
-            f.write(header_line + "\n")
-            f.flush()
-
-    write_if_empty(files["ItemCategory"], columnSeparator.join(["ItemID", "Category"]))
-    write_if_empty(files["User"],        columnSeparator.join(["UserID", "Rating", "Location", "Country"]))
-    write_if_empty(files["Item"],        columnSeparator.join(["ItemID", "Buy_Price", "Name", "Description"]))
-    write_if_empty(files["Bid"],         columnSeparator.join(["ItemID", "UserID", "Amount", "Time"]))
-    write_if_empty(files["Auction"],     columnSeparator.join(["ItemID", "SellerID", "First_Bid", "Currently", "Number_of_Bids", "Started", "Ends"]))
-
-
 def normalizeFormat(item):
     item_keys = [
         "ItemID", "Name", "Category", "Currently", "Buy_Price", "First_Bid",
@@ -182,6 +106,7 @@ def normalizeFormat(item):
     else:
         clean_bids = []
         for bid in bids:
+            ## All of the or {} ensure .get can be called later
             true_bid = (bid or {}).get("Bid") or {}
             bidder = (true_bid or {}).get("Bidder") or {}
             clean_bids.append({
@@ -198,6 +123,8 @@ def normalizeFormat(item):
 
     return clean_item
 
+
+
 """
 Appends to the category table
 """
@@ -208,8 +135,10 @@ def categoryTableAppend(itemID, categories, f):
         s = itemID + columnSeparator + category + '\n'
         f.write(s)
 
+
+
 """
-Adds the seller and bidders to the user table
+Goes through the Seller and all Bidders in Bids and appends them
 """
 def userTableAppend(bids, seller, location, country, f):
     if seller is not None:
@@ -224,22 +153,20 @@ def userTableAppend(bids, seller, location, country, f):
             continue
         user2Add(bidder["UserID"], bidder["Rating"], bidder["Location"], bidder["Country"], f)
 
+
+
 """
-Creates the string for a user and ensures it is not aleady in the table
+Actually Appends to the User dat file 
 """      
 def user2Add(userID, rating, location, country, f):
-    global _seen_users
-    key = userID.strip('"')
-    if key in _seen_users:
-        return
-    _seen_users.add(key)
     s = columnSeparator.join([userID, rating, location, country]) + '\n'
     f.write(s)
 
-def itemTableAppend(itemID, buy_price, name, description, f):
-    s = columnSeparator.join([itemID, buy_price, name, description]) + '\n'
-    f.write(s)
 
+
+"""
+Appends the Bid information 
+"""
 def bidTableAppend(bids, itemID, f):
     if not bids:
         return
@@ -254,9 +181,17 @@ def bidTableAppend(bids, itemID, f):
         ]) + '\n'
         f.write(s)
 
-def AuctionTableAppend(itemID, sellerID, first_bid, currently, number_of_bids, started, ends, f):
+
+
+"""
+Combined Item and Auction table appends into one since it was redundant by idk
+"""
+def itemTableAppend(itemID, buy_price, name, description, sellerID, first_bid, currently, number_of_bids, started, ends, f):
     s = columnSeparator.join([
         itemID,
+        buy_price, 
+        name, 
+        description,
         sellerID,
         first_bid,
         currently,
@@ -266,40 +201,45 @@ def AuctionTableAppend(itemID, sellerID, first_bid, currently, number_of_bids, s
     ]) + '\n'
     f.write(s)
 
-def dedupeDatFiles(file_names):
-    def norm(s):
-        # normalize only line endings / trailing whitespace; keep internal spaces
-        return s.rstrip("\r\n \t")
+
+
+"""
+Goes through all the files and removes any duplicate entries
+"""
+def dedupeDatFiles(file_names, has_header=True):
+    def norm(s): return s.rstrip("\r\n \t")
 
     for name in file_names:
-        path = (name + ".dat")
+        path = name + ".dat"
         try:
             with open(path, 'r', encoding='utf-8') as r:
                 lines = r.readlines()
             if not lines:
                 continue
 
-            # First non-empty line is treated as header (handles accidental leading blanks)
             i = 0
             while i < len(lines) and norm(lines[i]) == "":
                 i += 1
             if i == len(lines):
                 continue
-            header = lines[i]
-            header_key = norm(header)
 
             seen = set()
             out = []
-            # keep any leading blank lines before header
+            # keep leading blanks
             out.extend(lines[:i])
-            out.append(header)
-            # mark header as seen so any repeat is dropped
-            seen.add(header_key)
 
-            for j in range(i+1, len(lines)):
+            if has_header:
+                header = lines[i]
+                header_key = norm(header)
+                out.append(header)
+                seen.add(header_key)
+                start = i + 1
+            else:
+                start = i  # treat first line as data
+
+            for j in range(start, len(lines)):
                 key = norm(lines[j])
-                if key == "" or key == header_key:
-                    # skip empty lines and repeated header
+                if key == "":
                     continue
                 if key in seen:
                     continue
@@ -312,7 +252,63 @@ def dedupeDatFiles(file_names):
 
         except Exception as e:
             print(f"dedupe failed for {path}: {e}")
-            pass
+
+
+
+"""
+Parses a single json file. Currently, there's a loop that iterates over each
+item in the data set. Your job is to extend this functionality to create all
+of the necessary SQL tables for your database.
+"""
+def parseJson(json_file):
+    BASE_PATH = "../dat_files/"
+    fileNames = [
+        "User",
+        "ItemCategory",
+        "Item",
+        "Bid",
+    ]
+    
+    try:
+        files = {name : open(BASE_PATH + name+".dat", 'a+', encoding='utf-8') for name in fileNames}
+    except:
+        print("Error thrown when opening files")
+        sys.exit(1)
+
+    
+    with open(json_file, 'r', encoding='utf-8') as f:
+        items = loads(f.read())['Items']
+        for item in items:
+            data = normalizeFormat(item)
+
+            # Category Table
+            categoryTableAppend(data["ItemID"], data["Category"], files["ItemCategory"])
+
+            # User Table
+            userTableAppend(data["Bids"], data["Seller"], data["Location"], data["Country"], files["User"])
+
+
+            # Bid Table
+            bidTableAppend(data["Bids"], data["ItemID"], files["Bid"])
+
+            # Item Table
+            itemTableAppend(
+                data["ItemID"],
+                data["Buy_Price"], 
+                data["Name"], 
+                data["Description"],
+                data["Seller"]["UserID"] if data["Seller"] else "NULL",
+                data["First_Bid"], data["Currently"], data["Number_of_Bids"],
+                data["Started"], data["Ends"],
+                files["Item"]
+            )
+
+    for h in files.values():
+        h.close()
+
+    dedupeDatFiles(fileNames)
+
+
 
 
 """

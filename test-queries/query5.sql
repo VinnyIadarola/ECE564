@@ -1,6 +1,6 @@
-SELECT COUNT(DISTINCT A.SellerID)
+SELECT COUNT(DISTINCT I.SellerID)
 FROM 
-    Auction A,
+    Item I,
     User U
-WHERE A.SellerID = U.UserID
+WHERE I.SellerID = U.UserID
     AND U.Rating > 1000 
