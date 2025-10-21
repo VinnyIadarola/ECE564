@@ -2,10 +2,17 @@ DROP TABLE IF EXISTS Bid;
 DROP TABLE IF EXISTS ItemCategory;
 DROP TABLE IF EXISTS Auction;
 DROP TABLE IF EXISTS Item;
+DROP TABLE IF EXISTS User;
+
+
+DROP TABLE IF EXISTS Bids;
+DROP TABLE IF EXISTS ItemCategorys;
+DROP TABLE IF EXISTS Auctions;
+DROP TABLE IF EXISTS Items;
 DROP TABLE IF EXISTS Users;
 
 -- Users
-CREATE TABLE Users (
+CREATE TABLE User (
     UserID   VARCHAR(255) PRIMARY KEY,
     Rating   INT NOT NULL,
     Location VARCHAR(255) NULL,
@@ -15,10 +22,12 @@ CREATE TABLE Users (
 -- Items    
 CREATE TABLE Item (
     ItemID      INT PRIMARY KEY,
+    Buy_Price   DECIMAL(10,2) NULL,
     Name        VARCHAR(255) NOT NULL,
-    Description TEXT,
-    Buy_Price   DECIMAL(10,2) NULL 
+    Description TEXT
 );
+
+
 
 -- Auction
 CREATE TABLE Auction (
@@ -29,9 +38,8 @@ CREATE TABLE Auction (
     Number_of_Bids  INT NOT NULL DEFAULT 0, -- could be derived; keep for convenience
     Started         DATETIME NOT NULL,
     Ends            DATETIME NOT NULL,
-    CONSTRAINT fk_auction_item  FOREIGN KEY (ItemID)  REFERENCES Item(ItemID),
-    CONSTRAINT fk_auction_seller FOREIGN KEY (SellerID) REFERENCES Users(UserID)
-    -- NOTE: no UNIQUE on SellerID; a seller can run multiple auctions
+    FOREIGN KEY (ItemID)  REFERENCES Item(ItemID),
+    FOREIGN KEY (SellerID) REFERENCES Users(UserID)
 );
 
 -- Bids (many per item)

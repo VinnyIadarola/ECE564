@@ -9,7 +9,7 @@
 .import ./ItemCategory.dat ItemCategory
 
 -- Replace literal "NULL" strings with real NULLs (for all tables)
-UPDATE Users          SET Rating = NULLIF(Rating, 'NULL'),
+UPDATE User          SET Rating = NULLIF(Rating, 'NULL'),
                          Location = NULLIF(Location, 'NULL'),
                          Country = NULLIF(Country, 'NULL');
 

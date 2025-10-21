@@ -106,7 +106,7 @@ def parseJson(json_file):
         print("Error thrown when opening files")
         sys.exit(1)
 
-    makeTableHeaders(files)
+    # makeTableHeaders(files)
     
     with open(json_file, 'r', encoding='utf-8') as f:
         items = loads(f.read())['Items']

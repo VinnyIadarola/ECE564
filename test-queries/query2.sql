@@ -1,0 +1,3 @@
+SELECT COUNT(DISTINCT UserID)
+FROM User
+WHERE Location = 'New York'
