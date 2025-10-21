@@ -1,0 +1,28 @@
+-- Use pipe as separator for all imports
+.separator |
+
+-- Import order must respect foreign key dependencies
+.import ./User.dat User
+.import ./Item.dat Item
+.import ./Auction.dat Auction
+.import ./Bid.dat Bid
+.import ./ItemCategory.dat ItemCategory
+
+-- Replace literal "NULL" strings with real NULLs (for all tables)
+UPDATE Users          SET Rating = NULLIF(Rating, 'NULL'),
+                         Location = NULLIF(Location, 'NULL'),
+                         Country = NULLIF(Country, 'NULL');
+
+UPDATE Item           SET Buy_Price = NULLIF(Buy_Price, 'NULL'),
+                         Description = NULLIF(Description, 'NULL');
+
+UPDATE Auction        SET Currently = NULLIF(Currently, 'NULL'),
+                         First_Bid = NULLIF(First_Bid, 'NULL'),
+                         Number_of_Bids = NULLIF(Number_of_Bids, 'NULL'),
+                         Started = NULLIF(Started, 'NULL'),
+                         Ends = NULLIF(Ends, 'NULL');
+
+UPDATE Bid            SET Amount = NULLIF(Amount, 'NULL'),
+                         Time = NULLIF(Time, 'NULL');
+
+UPDATE ItemCategory   SET Category = NULLIF(Category, 'NULL');

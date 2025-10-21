@@ -1,11 +1,10 @@
--- Drop in FK-safe order
 DROP TABLE IF EXISTS Bid;
 DROP TABLE IF EXISTS ItemCategory;
 DROP TABLE IF EXISTS Auction;
 DROP TABLE IF EXISTS Item;
 DROP TABLE IF EXISTS Users;
 
--- Users (seller/bidder profile snapshot)
+-- Users
 CREATE TABLE Users (
     UserID   VARCHAR(255) PRIMARY KEY,
     Rating   INT NOT NULL,
@@ -51,5 +50,5 @@ CREATE TABLE ItemCategory (
     ItemID   INT NOT NULL,
     Category VARCHAR(255) NOT NULL,
     FOREIGN KEY (ItemID) REFERENCES Item(ItemID)
-    PRIMARY KEY (ItemID, Category),
+    PRIMARY KEY (ItemID, Category)
 );
