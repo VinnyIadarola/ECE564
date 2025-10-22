@@ -206,11 +206,11 @@ def itemTableAppend(itemID, buy_price, name, description, sellerID, first_bid, c
 """
 Goes through all the files and removes any duplicate entries
 """
-def dedupeDatFiles(file_names, has_header=True):
+def dedupeDatFiles(file_names, has_header=False, base_path=""):
     def norm(s): return s.rstrip("\r\n \t")
 
     for name in file_names:
-        path = name + ".dat"
+        path = base_path + name + ".dat"
         try:
             with open(path, 'r', encoding='utf-8') as r:
                 lines = r.readlines()
@@ -228,7 +228,7 @@ def dedupeDatFiles(file_names, has_header=True):
             # keep leading blanks
             out.extend(lines[:i])
 
-            if has_header:
+            if has_header: # old prob can remove now cus headers are gone
                 header = lines[i]
                 header_key = norm(header)
                 out.append(header)
@@ -306,7 +306,7 @@ def parseJson(json_file):
     for h in files.values():
         h.close()
 
-    dedupeDatFiles(fileNames)
+    dedupeDatFiles(fileNames, base_path=BASE_PATH)
 
 
 

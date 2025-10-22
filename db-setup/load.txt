@@ -2,11 +2,10 @@
 .separator |
 
 -- Import order must respect foreign key dependencies
-.import ./User.dat User
-.import ./Item.dat Item
-.import ./Auction.dat Auction
-.import ./Bid.dat Bid
-.import ./ItemCategory.dat ItemCategory
+.import ../dat_files/User.dat User
+.import ../dat_files/Item.dat Item
+.import ../dat_files/Bid.dat Bid
+.import ../dat_files/ItemCategory.dat ItemCategory
 
 -- Replace literal "NULL" strings with real NULLs (for all tables)
 UPDATE User          SET Rating = NULLIF(Rating, 'NULL'),
